@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>StudentHub — Student Management System</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <!-- Top Header -->
+    <header class="site-header">
+      <div class="container header-inner">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+              <path d="M6 12v5c3 3 9 3 12 0v-5" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="brand-title">StudentHub</h1>
+            <p class="brand-subtitle">Student Management System</p>
+          </div>
+        </div>
+
+        <div class="header-badges">
+          <span id="demoBadge" class="demo-badge">Portfolio Demo</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="container main-content">
+      <!-- Connection / API Error Banner -->
+      <div id="connectionBanner" class="connection-banner hidden" role="alert">
+        <div class="connection-banner-text">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+          <span id="connectionBannerMessage">Unable to connect to the server or database.</span>
+        </div>
+        <button id="retryConnectionBtn" type="button" class="btn btn-secondary btn-sm">
+          Retry
+        </button>
+      </div>
+
+      <!-- Dashboard Summary Cards -->
+      <section class="summary-grid" aria-label="Dashboard summary">
+        <article class="summary-card">
+          <div class="summary-label">Total Students</div>
+          <div id="statTotalStudents" class="summary-value">—</div>
+          <div class="summary-meta">Active database records</div>
+        </article>
+
+        <article class="summary-card">
+          <div class="summary-label">Total Departments</div>
+          <div id="statTotalDepartments" class="summary-value">—</div>
+          <div class="summary-meta">Departments represented</div>
+        </article>
+
+        <article class="summary-card">
+          <div class="summary-label">Academic Years</div>
+          <div id="statAcademicYears" class="summary-value">—</div>
+          <div class="summary-meta">Year cohorts enrolled</div>
+        </article>
+      </section>
+
+      <!-- Student Management Panel -->
+      <section class="panel" aria-labelledby="studentsHeading">
+        <div class="panel-header">
+          <div>
+            <h2 id="studentsHeading" class="panel-title">Students</h2>
+            <p class="panel-description">
+              Manage student records, search by details, and filter by department or academic year.
+            </p>
+          </div>
+          <button id="addStudentBtn" type="button" class="btn btn-primary">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            Add Student
+          </button>
+        </div>
+
+        <!-- Search, Filter, Sort Toolbar -->
+        <div class="toolbar">
+          <div class="search-field">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input
+              id="searchInput"
+              type="search"
+              class="input search-input"
+              placeholder="Search by name, roll number, or email..."
+              aria-label="Search students by name, roll number, or email"
+            />
+          </div>
+
+          <div class="filter-group">
+            <select id="branchFilter" class="select" aria-label="Filter by department">
+              <option value="">All Departments</option>
+              <option value="CSE">CSE</option>
+              <option value="ECE">ECE</option>
+              <option value="EEE">EEE</option>
+              <option value="IT">IT</option>
+              <option value="Mechanical">Mechanical</option>
+              <option value="Civil">Civil</option>
+            </select>
+
+            <select id="yearFilter" class="select" aria-label="Filter by academic year">
+              <option value="">All Years</option>
+              <option value="1">Year 1</option>
+              <option value="2">Year 2</option>
+              <option value="3">Year 3</option>
+              <option value="4">Year 4</option>
+            </select>
+
+            <select id="sortSelect" class="select" aria-label="Sort students">
+              <option value="recent">Sort: Recently Added</option>
+              <option value="name">Sort: Name (A–Z)</option>
+              <option value="name_desc">Sort: Name (Z–A)</option>
+              <option value="rollNo">Sort: Roll Number</option>
+              <option value="cgpa">Sort: CGPA (High–Low)</option>
+              <option value="cgpa_asc">Sort: CGPA (Low–High)</option>
+            </select>
+
+            <button id="clearFiltersBtn" type="button" class="btn btn-secondary">
+              Clear Filters
+            </button>
+          </div>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loadingState" class="state-box hidden" role="status" aria-live="polite">
+          <span class="spinner" aria-hidden="true"></span>
+          <span>Loading student records...</span>
+        </div>
+
+        <!-- Empty Database State -->
+        <div id="emptyDatabaseState" class="state-box hidden">
+          <p class="state-title">No students in the database yet</p>
+          <p class="state-text">
+            Get started by adding your first student record or running the sample seed command.
+          </p>
+          <button id="emptyAddBtn" type="button" class="btn btn-primary btn-sm">
+            Add First Student
+          </button>
+        </div>
+
+        <!-- No Search / Filter Results State -->
+        <div id="noResultsState" class="state-box hidden">
+          <p class="state-title">No matching students found</p>
+          <p class="state-text">
+            Try adjusting your search query or clearing your active filters.
+          </p>
+          <button id="noResultsClearBtn" type="button" class="btn btn-secondary btn-sm">
+            Clear Filters
+          </button>
+        </div>
+
+        <!-- Student Table -->
+        <div id="tableWrapper" class="table-wrapper">
+          <table class="student-table">
+            <thead>
+              <tr>
+                <th>Roll Number</th>
+                <th>Student Name</th>
+                <th>Email</th>
+                <th>Department</th>
+                <th>Academic Year</th>
+                <th>CGPA</th>
+                <th class="actions-col">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="studentTableBody"></tbody>
+          </table>
+        </div>
+
+        <!-- Pagination Footer -->
+        <div id="paginationBar" class="pagination-bar">
+          <div id="recordCountText" class="record-count">Showing 0 of 0 students</div>
+          <div class="pagination-controls">
+            <button id="prevPageBtn" type="button" class="btn btn-secondary btn-sm">
+              Previous
+            </button>
+            <div id="pageNumbers" class="page-numbers"></div>
+            <button id="nextPageBtn" type="button" class="btn btn-secondary btn-sm">
+              Next
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Add / Edit Student Modal -->
+    <div id="studentModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="modalTitle" class="modal-title">Add Student</h3>
+          <button id="closeModalBtn" type="button" class="icon-btn" aria-label="Close modal">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+
+        <form id="studentForm" novalidate>
+          <div id="formErrorBanner" class="form-error-banner hidden" role="alert"></div>
+
+          <div class="form-grid">
+            <div class="form-field form-field-full">
+              <label for="nameInput" class="label">Full Name <span class="required">*</span></label>
+              <input id="nameInput" name="name" type="text" class="input" placeholder="e.g., Aarav Sharma" maxlength="100" required />
+              <span id="nameError" class="field-error"></span>
+            </div>
+
+            <div class="form-field">
+              <label for="rollNoInput" class="label">Roll Number <span class="required">*</span></label>
+              <input id="rollNoInput" name="rollNo" type="text" class="input" placeholder="e.g., 21CSE001" maxlength="30" required />
+              <span id="rollNoError" class="field-error"></span>
+            </div>
+
+            <div class="form-field">
+              <label for="emailInput" class="label">Email Address <span class="required">*</span></label>
+              <input id="emailInput" name="email" type="email" class="input" placeholder="e.g., student@example.com" maxlength="120" required />
+              <span id="emailError" class="field-error"></span>
+            </div>
+
+            <div class="form-field">
+              <label for="phoneInput" class="label">Phone Number <span class="optional">(optional)</span></label>
+              <input id="phoneInput" name="phone" type="tel" class="input" placeholder="e.g., +91 9876543210" maxlength="20" />
+              <span id="phoneError" class="field-error"></span>
+            </div>
+
+            <div class="form-field">
+              <label for="branchInput" class="label">Department <span class="required">*</span></label>
+              <select id="branchInput" name="branch" class="select" required>
+                <option value="">Select Department</option>
+                <option value="CSE">CSE</option>
+                <option value="ECE">ECE</option>
+                <option value="EEE">EEE</option>
+                <option value="IT">IT</option>
+                <option value="Mechanical">Mechanical</option>
+                <option value="Civil">Civil</option>
+              </select>
+              <span id="branchError" class="field-error"></span>
+            </div>
+
+            <div class="form-field">
+              <label for="yearInput" class="label">Academic Year <span class="required">*</span></label>
+              <select id="yearInput" name="year" class="select" required>
+                <option value="">Select Year</option>
+                <option value="1">Year 1</option>
+                <option value="2">Year 2</option>
+                <option value="3">Year 3</option>
+                <option value="4">Year 4</option>
+              </select>
+              <span id="yearError" class="field-error"></span>
+            </div>
+
+            <div class="form-field">
+              <label for="cgpaInput" class="label">CGPA (0–10) <span class="required">*</span></label>
+              <input id="cgpaInput" name="cgpa" type="number" class="input" placeholder="e.g., 8.75" min="0" max="10" step="0.01" required />
+              <span id="cgpaError" class="field-error"></span>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button id="cancelModalBtn" type="button" class="btn btn-secondary">Cancel</button>
+            <button id="saveStudentBtn" type="submit" class="btn btn-primary">Save Student</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="deleteModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+      <div class="modal-card modal-card-sm">
+        <div class="modal-header">
+          <h3 id="deleteModalTitle" class="modal-title">Delete Student</h3>
+          <button id="closeDeleteModalBtn" type="button" class="icon-btn" aria-label="Close delete dialog">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <p id="deleteConfirmText" class="delete-confirm-text">
+            Are you sure you want to delete this student?
+          </p>
+          <p class="delete-subtext">This action permanently removes the record from MongoDB.</p>
+        </div>
+
+        <div class="modal-footer">
+          <button id="cancelDeleteBtn" type="button" class="btn btn-secondary">Cancel</button>
+          <button id="confirmDeleteBtn" type="button" class="btn btn-danger">Delete</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notifications Container -->
+    <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+    <script src="/script.js"></script>
+  </body>
+</html>
